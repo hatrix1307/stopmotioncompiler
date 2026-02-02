@@ -14,9 +14,7 @@
   --muted: #9a9a9a;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -51,13 +49,7 @@ main {
   cursor: pointer;
 }
 
-.file-input:hover {
-  border-color: var(--accent);
-}
-
-input[type="file"] {
-  display: none;
-}
+input[type="file"] { display: none; }
 
 canvas {
   width: 100%;
@@ -89,7 +81,7 @@ canvas {
   gap: 10px;
 }
 
-.controls > .full {
+.controls .full {
   grid-column: span 2;
 }
 
@@ -111,6 +103,21 @@ input[type="number"] {
   color: white;
 }
 
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  background: #2a2a2a;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+.toggle input {
+  width: 18px;
+  height: 18px;
+}
+
 button {
   width: 100%;
   height: 48px;
@@ -130,11 +137,8 @@ button.primary {
   color: #000;
 }
 
-button:active {
-  transform: scale(0.97);
-}
+button:active { transform: scale(0.97); }
 
-/* Mobile sticky controls */
 @media (max-width: 700px) {
   .controls {
     position: sticky;
@@ -167,6 +171,11 @@ button:active {
     <input type="number" id="frameTime" value="200" min="16">
   </div>
 
+  <div class="toggle full">
+    <input type="checkbox" id="reverseToggle">
+    <label for="reverseToggle" style="margin:0;color:var(--text);">Reverse Image Order</label>
+  </div>
+
   <button onclick="playPreview()">Preview</button>
   <button onclick="stopPreview()">Stop</button>
 
@@ -181,6 +190,7 @@ const framesDiv = document.getElementById("frames");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const frameTimeInput = document.getElementById("frameTime");
+const reverseToggle = document.getElementById("reverseToggle");
 
 let images = [];
 let previewInterval = null;
@@ -204,10 +214,15 @@ fileInput.addEventListener("change", async (e) => {
   if (images.length) drawFrame(0);
 });
 
+function getFrameOrder() {
+  return reverseToggle.checked ? [...images].reverse() : images;
+}
+
 function drawFrame(index) {
-  if (!images[index]) return;
+  const frames = getFrameOrder();
+  if (!frames[index]) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(images[index], 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(frames[index], 0, 0, canvas.width, canvas.height);
 }
 
 function playPreview() {
@@ -229,6 +244,7 @@ function stopPreview() {
 async function exportVideo() {
   if (!images.length) return;
 
+  const frames = getFrameOrder();
   const fps = 1000 / frameTimeInput.value;
   const stream = canvas.captureStream(fps);
 
@@ -241,8 +257,9 @@ async function exportVideo() {
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.start();
 
-  for (let i = 0; i < images.length; i++) {
-    drawFrame(i);
+  for (let i = 0; i < frames.length; i++) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frames[i], 0, 0, canvas.width, canvas.height);
     await new Promise(r => setTimeout(r, frameTimeInput.value));
   }
 
